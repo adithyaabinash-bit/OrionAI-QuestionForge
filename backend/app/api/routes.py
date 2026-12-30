@@ -23,10 +23,39 @@ import tempfile
 import hashlib
 
 import asyncio
+from typing import BinaryIO
 from app.api import auth
 
 router = APIRouter()
 router.include_router(auth.router, prefix="/auth", tags=["auth"])
+
+MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024
+ALLOWED_UPLOAD_EXTENSIONS = {".pdf", ".txt", ".md"}
+
+
+def _save_uploaded_file(file: BinaryIO, extension: str) -> tuple[str, str]:
+    """Save one upload to a temporary file, enforcing the size limit while streaming."""
+    with tempfile.NamedTemporaryFile(delete=False, suffix=extension) as temp_file:
+        location = temp_file.name
+
+    hasher = hashlib.sha256()
+    total_size = 0
+    try:
+        with open(location, "wb") as buffer:
+            while chunk := file.read(65536):
+                total_size += len(chunk)
+                if total_size > MAX_UPLOAD_SIZE_BYTES:
+                    raise HTTPException(
+                        status_code=413,
+                        detail="Uploaded file exceeds the 10 MB limit.",
+                    )
+                hasher.update(chunk)
+                buffer.write(chunk)
+        return location, hasher.hexdigest()
+    except Exception:
+        if os.path.exists(location):
+            os.remove(location)
+        raise
 
 
 async def get_session():
@@ -79,26 +108,21 @@ async def ingest_document(
         safe_filename = "unnamed_file"
 
     _, extension = os.path.splitext(safe_filename)
+    extension = extension.lower()
+    if extension not in ALLOWED_UPLOAD_EXTENSIONS:
+        raise HTTPException(
+            status_code=415,
+            detail="Only PDF, TXT, and Markdown files are supported.",
+        )
+    if file.size is not None and file.size > MAX_UPLOAD_SIZE_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="Uploaded file exceeds the 10 MB limit.",
+        )
 
-    def save_file():
-        # Use a secure temporary file inside the thread to avoid blocking the event loop
-        with tempfile.NamedTemporaryFile(delete=False, suffix=extension) as temp_file:
-            location = temp_file.name
-
-        hasher = hashlib.sha256()
-        # ⚡ Bolt: Use a larger 64KB chunk size for faster I/O
-        try:
-            with open(location, "wb") as buffer:
-                while chunk := file.file.read(65536):
-                    hasher.update(chunk)
-                    buffer.write(chunk)
-            return location, hasher.hexdigest()
-        except Exception as e:
-            if os.path.exists(location):
-                os.remove(location)
-            raise e
-
-    file_location, file_hash = await asyncio.to_thread(save_file)
+    file_location, file_hash = await asyncio.to_thread(
+        _save_uploaded_file, file.file, extension
+    )
 
     # Ingest
     try:

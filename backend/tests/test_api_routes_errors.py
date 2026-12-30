@@ -73,3 +73,24 @@ async def test_ingest_document_save_file_exception(client):
                 # In this case os.remove gets called by the `except Exception as e:` block inside `save_file`
                 # Let's verify that mock_remove was called.
                 mock_remove.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_ingest_rejects_unsupported_file_type(client):
+    test_user = User(id=1, email="test@example.com", hashed_password="fake", full_name="Test User")
+    main_app.dependency_overrides[get_current_user] = lambda: test_user
+
+    mock_session = AsyncMock()
+    mock_course = MagicMock()
+    mock_course.id = 1
+    mock_course.creator_id = test_user.id
+    mock_session.get.return_value = mock_course
+    main_app.dependency_overrides[get_session] = lambda: mock_session
+
+    response = await client.post(
+        "/api/ingest/",
+        data={"course_id": "1"},
+        files={"file": ("unsupported.docx", b"not parsed", "application/octet-stream")},
+    )
+
+    assert response.status_code == 415

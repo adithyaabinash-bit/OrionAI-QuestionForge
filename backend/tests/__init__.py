@@ -13,7 +13,6 @@ mocks = {
     "langchain_text_splitters": MagicMock(),
     "instructor": MagicMock(),
     "openai": MagicMock(),
-    "jose": MagicMock(),
 }
 
 # Apply mocks directly to sys.modules so imports succeed even before conftest fixtures are run

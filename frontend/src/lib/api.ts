@@ -37,6 +37,27 @@ export interface Question {
   accepted: boolean;
 }
 
+export interface AuditResult {
+  feedback: string;
+  score: number;
+  actions: string[];
+}
+
+export interface AuditLog {
+  id: number;
+  iteration_id: string;
+  metrics_snapshot: { score?: number | null };
+  ai_critique: string;
+  actions_taken: string;
+  question_id: number;
+}
+
+export interface CourseStats {
+  total_questions: number;
+  bloom_distribution: Record<string, number>;
+  difficulty_distribution: Record<string, number>;
+}
+
 export const createCourse = async (course: Omit<Course, 'id'>) => {
   const response = await api.post<Course>('/courses/', course);
   return response.data;
@@ -66,7 +87,7 @@ export const generateQuestion = async (courseId: number, topic: string, bloom: s
 };
 
 export const auditQuestion = async (questionId: number, topic: string) => {
-  const response = await api.post('/audit/', {
+  const response = await api.post<AuditResult>('/audit/', {
     question_id: questionId,
     topic
   });
@@ -105,11 +126,11 @@ export const register = async (email: string, password: string, fullName: string
 };
 
 export const getAuditLogs = async (courseId: number) => {
-  const response = await api.get(`/audit-logs/${courseId}`);
+  const response = await api.get<AuditLog[]>(`/audit-logs/${courseId}`);
   return response.data;
 };
 
 export const getStats = async (courseId: number) => {
-  const response = await api.get(`/stats/${courseId}`);
+  const response = await api.get<CourseStats>(`/stats/${courseId}`);
   return response.data;
 };

@@ -4,6 +4,7 @@ import pytest
 from unittest.mock import patch
 
 from app.core.auth import create_access_token, verify_password, get_password_hash
+from app.schemas import UserCreate
 
 
 def test_get_password_hash():
@@ -107,11 +108,8 @@ def test_get_password_hash_long_password():
     hashed = get_password_hash(password)
     assert verify_password(password, hashed) is True
 
-    # Test that it still works but effectively ignores characters beyond 72
-    # passlib/bcrypt might truncate or handle it, but verification should still pass for the 72-char version
-    password_73 = "a" * 73
-    hashed_73 = get_password_hash(password_73)
-    assert verify_password(password_73, hashed_73) is True
+    with pytest.raises(ValueError, match="72 UTF-8 bytes"):
+        get_password_hash("a" * 73)
 
 
 def test_get_password_hash_unicode():
@@ -147,13 +145,25 @@ def test_verify_password_none_inputs():
 
 
 def test_verify_password_long_password_mismatch():
-    # bcrypt truncates at 72 bytes. Passwords longer than 72 bytes that share the same first 72 bytes
-    # will both verify against the same hash. We need to verify that modifying a character WITHIN
-    # the 72 byte limit causes verification to fail.
-    password = "a" * 100
+    password = "a" * 72
     hashed = get_password_hash(password)
     assert verify_password(password, hashed) is True
 
-    # Modify a character within the 72 byte limit
-    different_password = "b" + ("a" * 99)
+    different_password = "b" + ("a" * 71)
     assert verify_password(different_password, hashed) is False
+
+
+def test_verify_password_rejects_over_bcrypt_byte_limit():
+    hashed = get_password_hash("a" * 72)
+    assert verify_password("a" * 72 + "suffix", hashed) is False
+
+
+def test_password_byte_limit_applies_to_unicode():
+    hashed = get_password_hash("é" * 36)
+    assert verify_password("é" * 36, hashed) is True
+    assert verify_password("é" * 37, hashed) is False
+
+
+def test_user_create_rejects_password_over_bcrypt_byte_limit():
+    with pytest.raises(ValueError, match="72 UTF-8 bytes"):
+        UserCreate(email="test@example.com", full_name="Test", password="é" * 37)
