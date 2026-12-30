@@ -113,7 +113,7 @@ const CourseSetup = () => {
                     )}
                 >
                     <AnimatePresence>
-                        {courses?.map((course: Record<string, unknown>) => (
+                        {courses?.map((course) => (
                             <motion.div
                                 layout
                                 initial={{ opacity: 0, scale: 0.9 }}

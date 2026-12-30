@@ -6,6 +6,7 @@ import {
     auditQuestion,
     refineQuestion,
     type Question,
+    type AuditResult,
     getCourses
 } from '../lib/api';
 import { 
@@ -32,7 +33,7 @@ const Dashboard = () => {
     const activeCourseIdString = localStorage.getItem('activeCourseId');
     const activeCourseId = activeCourseIdString ? parseInt(activeCourseIdString) : null;
     
-    const [selectedAudit, setSelectedAudit] = useState<Record<string, unknown> | null>(null);
+    const [selectedAudit, setSelectedAudit] = useState<(AuditResult & { questionId: number }) | null>(null);
     const [topic, setTopic] = useState('');
     const [bloom, setBloom] = useState('Understand');
     const [difficulty, setDifficulty] = useState('Medium');
@@ -208,7 +209,7 @@ const Dashboard = () => {
                             id="doc-upload"
                             className="hidden" 
                             onChange={handleFileUpload}
-                            accept=".pdf,.txt,.docx"
+                            accept=".pdf,.txt,.md"
                             disabled={isIngesting}
                         />
                         <label 

@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Loader2, Sparkles, ShieldCheck } from 'lucide-react';
 import { login, register } from '../lib/api';
 import { useAuthStore } from '../store/useAuthStore';
+import axios from 'axios';
 
 const AuthPage = () => {
     const [isLogin, setIsLogin] = useState(true);
@@ -23,7 +24,7 @@ const AuthPage = () => {
             navigate('/');
         },
         onError: (err: unknown) => {
-            setError(err.response?.data?.detail || 'Authentication failed. Please check your credentials.');
+            setError(axios.isAxiosError(err) ? err.response?.data?.detail || 'Authentication failed. Please check your credentials.' : 'Authentication failed. Please check your credentials.');
         }
     });
 
@@ -34,7 +35,7 @@ const AuthPage = () => {
             setError('');
         },
         onError: (err: unknown) => {
-            setError(err.response?.data?.detail || 'Registration failed. Please try again.');
+            setError(axios.isAxiosError(err) ? err.response?.data?.detail || 'Registration failed. Please try again.' : 'Registration failed. Please try again.');
         }
     });
 

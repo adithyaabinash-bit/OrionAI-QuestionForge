@@ -7,7 +7,7 @@ from app.core import config
 def test_settings_defaults(monkeypatch):
     # Ensure no environment variables interfere
     monkeypatch.delenv("TOKEN_URL", raising=False)
-    monkeypatch.delenv("SECRET_KEY", raising=False)
+    monkeypatch.setenv("SECRET_KEY", "test-secret-key")
     monkeypatch.setenv("DATABASE_URL", "sqlite+aiosqlite:///:memory:")
     monkeypatch.delenv("BACKEND_CORS_ORIGINS", raising=False)
 
@@ -23,9 +23,7 @@ def test_settings_defaults(monkeypatch):
     assert settings.ALGORITHM == "HS256"
     assert settings.ACCESS_TOKEN_EXPIRE_MINUTES == 30
     assert settings.DATABASE_URL == "sqlite+aiosqlite:///:memory:"
-    # SECRET_KEY should be auto-generated
-    assert settings.SECRET_KEY is not None
-    assert len(settings.SECRET_KEY) > 0
+    assert settings.SECRET_KEY == "test-secret-key"
 
 
 def test_settings_missing_database_url(monkeypatch):

@@ -19,6 +19,7 @@ mocks = {
     "langchain_text_splitters": MagicMock(),
     "openai": MagicMock(),
     "instructor": MagicMock(),
+    "instructor.core": MagicMock(),
 }
 sys.modules.update(mocks)
 
@@ -37,6 +38,7 @@ mocks = {
     "langchain_postgres": MagicMock(),
     "openai": MagicMock(),
     "instructor": MagicMock(),
+    "instructor.core": MagicMock(),
     "langchain_core": MagicMock(),
     "langchain_core.messages": MagicMock(),
     "langchain_text_splitters": MagicMock(),
